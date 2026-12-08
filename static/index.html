@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ECU CSMS — Customer Service Management System</title>
+<style>
+  :root {
+    --navy: #0f2342;
+    --navy-light: #1a3663;
+    --crimson: #b81d24;
+    --crimson-dark: #8f141a;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --success: #0d9488;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --info: #2563eb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+  .hidden { display: none !important; }
+
+  /* Login Screen */
+  .login-wrapper {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--navy) 0%, #1e3a6e 60%, var(--crimson-dark) 100%);
+    padding: 20px;
+  }
+  .login-card {
+    background: #fff; width: 100%; max-width: 430px; border-radius: 16px;
+    padding: 36px 32px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+  }
+  .ecu-badge {
+    display: inline-block; background: var(--crimson); color: #fff;
+    font-weight: 700; font-size: 12px; padding: 4px 12px; border-radius: 20px; margin-bottom: 12px;
+  }
+  .login-card h1 { font-size: 22px; color: var(--navy); margin-bottom: 6px; }
+  .login-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--navy); }
+  .form-control {
+    width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 8px;
+    font-size: 14px; transition: 0.2s; background: #fff;
+  }
+  .form-control:focus { outline: none; border-color: var(--navy); }
+  .btn {
+    padding: 11px 18px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-primary { background: var(--navy); color: #fff; }
+  .btn-primary:hover { background: var(--navy-light); }
+  .btn-crimson { background: var(--crimson); color: #fff; }
+  .btn-crimson:hover { background: var(--crimson-dark); }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: #f8fafc; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-block { width: 100%; }
+  .alert-error {
+    background: #fef2f2; color: var(--danger); border: 1px solid #fecaca;
+    padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 14px;
+  }
+
+  /* Topbar */
+  .topbar {
+    background: var(--navy); color: #fff; padding: 14px 28px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    border-bottom: 4px solid var(--crimson);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-logo {
+    background: var(--crimson); color: #fff; font-weight: 800; padding: 8px 12px;
+    border-radius: 8px; font-size: 15px; letter-spacing: 0.5px;
+  }
+  .brand-title h2 { font-size: 16px; font-weight: 700; }
+  .brand-title span { font-size: 12px; color: #cbd5e1; }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+  .user-pill {
+    background: rgba(255,255,255,0.12); padding: 6px 14px; border-radius: 20px; font-size: 13px;
+  }
+
+  /* Layout */
+  .container { max-width: 1240px; margin: 24px auto; padding: 0 20px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 10px 18px; border-radius: 8px; border: 1px solid var(--border);
+    background: #fff; color: var(--text); font-weight: 600; cursor: pointer; font-size: 14px;
+  }
+  .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  .card {
+    background: var(--card); border-radius: 12px; padding: 22px;
+    border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(15,35,66,0.04); margin-bottom: 20px;
+  }
+  .card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+  }
+  .card-header h3 { font-size: 17px; color: var(--navy); }
+
+  /* KPI Grid */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .kpi-box {
+    background: #fff; border-radius: 12px; padding: 18px; border: 1px solid var(--border);
+    border-inline-start: 4px solid var(--navy);
+  }
+  .kpi-box.crimson { border-inline-start-color: var(--crimson); }
+  .kpi-box.success { border-inline-start-color: var(--success); }
+  .kpi-box.warning { border-inline-start-color: var(--warning); }
+  .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 26px; font-weight: 800; color: var(--navy); margin-top: 6px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 12px 14px; text-align: start; border-bottom: 1px solid var(--border); }
+  th { background: #f8fafc; color: var(--navy); font-weight: 700; }
+  tr:hover { background: #f9fbfd; }
+
+  /* Badges */
+  .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; display: inline-block; }
+  .badge-Open { background: #dbeafe; color: #1d4ed8; }
+  .badge-InProgress { background: #fef3c7; color: #b45309; }
+  .badge-Waiting { background: #f3e8ff; color: #7e22ce; }
+  .badge-Escalated { background: #fee2e2; color: #b91c1c; }
+  .badge-Closed { background: #dcfce7; color: #15803d; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,35,66,0.6);
+    display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 999;
+  }
+  .modal {
+    background: #fff; width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto;
+    border-radius: 14px; padding: 26px; box-shadow: 0 25px 60px rgba(0,0,0,0.35);
+  }
+  .timeline { border-inline-start: 2px solid var(--navy); padding-inline-start: 16px; margin-top: 12px; }
+  .timeline-item { margin-bottom: 14px; position: relative; }
+  .timeline-item::before {
+    content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--crimson);
+    position: absolute; inset-inline-start: -22px; top: 5px;
+  }
+  .timeline-meta { font-size: 11.5px; color: var(--muted); }
+  .timeline-title { font-size: 13.5px; font-weight: 700; color: var(--navy); }
+  .timeline-note { font-size: 13px; margin-top: 2px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN VIEW ==================== -->
+<div id="loginView" class="login-wrapper">
+  <div class="login-card">
+    <span class="ecu-badge">EGYPTIAN CHINESE UNIVERSITY</span>
+    <h1 id="loginTitle">نظام إدارة خدمة الطلاب (CSMS)</h1>
+    <p id="loginSub">بوابة الدعم الطلابي الموحدة — يرجى تسجيل الدخول للمتابعة</p>
+
+    <div id="loginError" class="alert-error hidden"></div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label id="lblIdent">الرقم الجامعي أو البريد الإلكتروني</label>
+        <input type="text" id="loginIdent" class="form-control" placeholder="692500772@ecu.edu.eg" required />
+      </div>
+      <div class="form-group">
+        <label id="lblPass">كلمة المرور</label>
+        <input type="password" id="loginPass" class="form-control" placeholder="••••••••" required />
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="btnLoginSubmit">تسجيل الدخول</button>
+    </form>
+
+    <div style="margin-top:18px; display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted);">
+      <span>INF 2101 — Student Support Services</span>
+      <button type="button" class="btn btn-outline btn-sm" onclick="toggleLang()">EN / عربي</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP VIEW ==================== -->
+<div id="appView" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">ECU CSMS</div>
+      <div class="brand-title">
+        <h2 id="navTitle">نظام إدارة خدمة الطلاب — الجامعة المصرية الصينية</h2>
+        <span id="navSub">Student Support Services Portal</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm" style="color:#fff; border-color:rgba(255,255,255,0.3);" onclick="openNotificationsModal()">
+        🔔 <span id="notifBadge">0</span>
+      </button>
+      <button class="btn btn-outline btn-sm" style="color:#fff; border-color:rgba(255,255,255,0.3);" onclick="toggleLang()">EN / عربي</button>
+      <div class="user-pill" id="userBadge"></div>
+      <button class="btn btn-crimson btn-sm" onclick="logout()" id="btnLogout">خروج</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Navigation Tabs per Role -->
+    <div class="tabs" id="roleTabs"></div>
+
+    <!-- STUDENT: NEW REQUEST (UC-01 & UC-09) -->
+    <section id="secStudentNew" class="card hidden">
+      <div class="card-header">
+        <h3>تقديم طلب خدمة جديد (UC-01: Submit Request)</h3>
+        <span class="badge badge-Open">توجيه تلقائي + تحقق SIS (UC-09)</span>
+      </div>
+      <form id="newRequestForm">
+        <div class="grid-2">
+          <div class="form-group">
+            <label>نوع الطلب (Request Type)</label>
+            <select id="reqType" class="form-control" required>
+              <option value="Certificate">شهادات وإثبات قيد (Registrar)</option>
+              <option value="Fees">مصاريف ورسوم دراسية (Finance)</option>
+              <option value="Exams">امتحانات وتظلمات درجات (Exams)</option>
+              <option value="IT">دعم فني وحسابات جامعية (IT)</option>
+              <option value="Advising">إرشاد أكاديمي وتسجيل مواد (Academic Advising)</option>
+              <option value="Complaint">شكوى أو مقترح عام (Student Affairs)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>مرفق داعم (PDF / صورة — اختياري)</label>
+            <input type="file" id="reqFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>تفاصيل الطلب (Description)</label>
+          <textarea id="reqDesc" class="form-control" rows="4" placeholder="اكتب تفاصيل طلبك بوضوح..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">إرسال الطلب وتوليد رقم التذكرة</button>
+      </form>
+    </section>
+
+    <!-- STUDENT: MY REQUESTS (UC-02 & UC-05) -->
+    <section id="secStudentList" class="card hidden">
+      <div class="card-header">
+        <h3>طلباتي السابقة والحالية (UC-02: Track Request)</h3>
+        <button class="btn btn-outline btn-sm" onclick="loadRequests()">تحديث القائمة</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>رقم التذكرة</th>
+              <th>النوع</th>
+              <th>المكتب المختص</th>
+              <th>الحالة</th>
+              <th>الموعد النهائي (SLA)</th>
+              <th>المرفق</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="studentTicketsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- STUDENT: FAQ SELF-SERVICE -->
+    <section id="secStudentFaq" class="card hidden">
+      <div class="card-header">
+        <h3>الأسئلة الشائعة والخدمة الذاتية (FAQ Knowledge Base)</h3>
+      </div>
+      <div style="display:grid; gap:12px;">
+        <div class="card" style="margin:0; background:#f8fafc;">
+          <strong>1. كم يستغرق استخراج شهادة القيد الرسمية؟</strong>
+          <p style="font-size:13px; color:var(--muted); margin-top:4px;">تستغرق 48 ساعة عمل من خلال مكتب شؤون الطلاب (Registrar)، ويتم إشعارك فور جاهزيتها.</p>
+        </div>
+        <div class="card" style="margin:0; background:#f8fafc;">
+          <strong>2. ماذا يحدث إذا تأخر الرد على طلبي عن الموعد المحدد؟</strong>
+          <p style="font-size:13px; color:var(--muted); margin-top:4px;">يقوم النظام تلقائياً بتصعيد التذكرة (UC-04) إلى المشرف العام لاتخاذ قرار فوري أو إعادة إسنادها.</p>
+        </div>
+        <div class="card" style="margin:0; background:#f8fafc;">
+          <strong>3. كيف أستعيد كلمة مرور البريد الجامعي؟</strong>
+          <p style="font-size:13px; color:var(--muted); margin-top:4px;">اختر نوع الطلب "دعم فني (IT)" وأرفق صورة الكارنيه الجامعي، وسيتم الرد خلال 12 ساعة.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAFF: OFFICE QUEUE (UC-03) -->
+    <section id="secStaffQueue" class="card hidden">
+      <div class="card-header">
+        <h3 id="staffQueueTitle">طلبات المكتب الواردة (UC-03: Process Request)</h3>
+        <button class="btn btn-outline btn-sm" onclick="loadRequests()">تحديث التذاكر</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>رقم التذكرة</th>
+              <th>الطالب</th>
+              <th>النوع</th>
+              <th>الحالة</th>
+              <th>الموعد النهائي (SLA)</th>
+              <th>المرفق</th>
+              <th>معالجة</th>
+            </tr>
+          </thead>
+          <tbody id="staffTicketsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SUPERVISOR: ESCALATIONS & REPORTS (UC-04 & UC-06) -->
+    <section id="secSupervisor" class="hidden">
+      <div class="kpi-grid" id="supKpiGrid"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>مراقبة المهل والتصعيد التلقائي (UC-04: Escalate Late Requests)</h3>
+          <button class="btn btn-crimson btn-sm" onclick="runEscalationCheck()">⏱️ فحص المهل وتصعيد المتأخر الآن</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>رقم التذكرة</th>
+                <th>الطالب</th>
+                <th>المكتب</th>
+                <th>الحالة</th>
+                <th>الموعد النهائي</th>
+                <th>إجراء المشرف</th>
+              </tr>
+            </thead>
+            <tbody id="supTicketsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>تقرير أداء المكاتب (UC-06: View Reports)</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>المكتب</th>
+                <th>إجمالي الطلبات</th>
+                <th>تم الإغلاق</th>
+                <th>تم التصعيد</th>
+              </tr>
+            </thead>
+            <tbody id="supOfficeReportBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN: USERS, SLA & AUDIT TRAIL (UC-07 & NFR 3.3) -->
+    <section id="secAdmin" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <h3>إضافة حساب مستخدم جديد (D2: Users & Roles — UC-07)</h3>
+        </div>
+        <form id="adminCreateUserForm" class="grid-2">
+          <div class="form-group">
+            <label>المعرّف (ID)</label>
+            <input type="text" id="newUsrId" class="form-control" placeholder="STF-07 or 692509999" required />
+          </div>
+          <div class="form-group">
+            <label>الاسم الكامل</label>
+            <input type="text" id="newUsrName" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label>البريد الإلكتروني</label>
+            <input type="email" id="newUsrEmail" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label>كلمة المرور (تُحفظ مشفرة SHA-256)</label>
+            <input type="password" id="newUsrPass" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label>الدور (Role)</label>
+            <select id="newUsrRole" class="form-control">
+              <option value="student">Student</option>
+              <option value="staff">Office Staff</option>
+              <option value="supervisor">Supervisor</option>
+              <option value="admin">System Administrator</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>المكتب (للموظفين فقط)</label>
+            <select id="newUsrOffice" class="form-control">
+              <option value="">— بدون مكتب —</option>
+              <option value="Registrar">Registrar</option>
+              <option value="Finance">Finance</option>
+              <option value="Exams">Exams</option>
+              <option value="IT">IT</option>
+              <option value="Student Affairs">Student Affairs</option>
+              <option value="Academic Advising">Academic Advising</option>
+            </select>
+          </div>
+          <div style="grid-column: 1 / -1;">
+            <button type="submit" class="btn btn-primary">إنشاء الحساب</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>قائمة المستخدمين والصلاحيات (D2)</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>الاسم</th><th>البريد</th><th>الدور</th><th>المكتب</th><th>الحالة</th><th>تحكم</th></tr>
+            </thead>
+            <tbody id="adminUsersBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3>مهل الاستجابة لكل مكتب (SLA Hours)</h3></div>
+          <table>
+            <thead><tr><th>المكتب</th><th>المهلة (ساعة)</th><th>تحديث</th></tr></thead>
+            <tbody id="adminSlaBody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>سجل المراجعة الأمني (NFR 3.3 Audit Trail)</h3></div>
+          <div style="max-height:300px; overflow-y:auto;">
+            <table>
+              <thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>التفاصيل</th></tr></thead>
+              <tbody id="adminAuditBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ==================== TICKET DETAILS / ACTION MODAL ==================== -->
+<div id="ticketModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="card-header">
+      <h3 id="modalTicketTitle">تفاصيل التذكرة</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('ticketModal')">✕</button>
+    </div>
+    <div id="modalTicketBody"></div>
+  </div>
+</div>
+
+<!-- ==================== NOTIFICATIONS MODAL (UC-08) ==================== -->
+<div id="notifModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="card-header">
+      <h3>بوابة الإشعارات (UC-08: Email / SMS Gateway)</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('notifModal')">✕</button>
+    </div>
+    <div id="notifListBody" style="max-height:400px; overflow-y:auto;"></div>
+  </div>
+</div>
+
+<script>
+let currentUser = null;
+let allRequests = [];
+let currentLang = 'ar';
+
+function toggleLang() {
+  currentLang = currentLang === 'ar' ? 'en' : 'ar';
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+}
+
+function statusBadge(status) {
+  const cls = status.replace(/\s+/g, '');
+  return `<span class="badge badge-${cls}">${status}</span>`;
+}
+
+// Login Handler
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errBox = document.getElementById('loginError');
+  errBox.classList.add('hidden');
+  const identifier = document.getElementById('loginIdent').value;
+  const password = document.getElementById('loginPass').value;
+
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier, password })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errBox.textContent = data.detail || 'فشل تسجيل الدخول';
+      errBox.classList.remove('hidden');
+      return;
+    }
+    currentUser = data.user;
+    enterApp();
+  } catch (err) {
+    errBox.textContent = 'تعذر الاتصال بالسيرفر';
+    errBox.classList.remove('hidden');
+  }
+});
+
+function logout() {
+  currentUser = null;
+  document.getElementById('loginForm').reset();
+  document.getElementById('appView').classList.add('hidden');
+  document.getElementById('loginView').classList.remove('hidden');
+}
+
+async function enterApp() {
+  document.getElementById('loginView').classList.add('hidden');
+  document.getElementById('appView').classList.remove('hidden');
+  document.getElementById('userBadge').textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
+
+  ['secStudentNew','secStudentList','secStudentFaq','secStaffQueue','secSupervisor','secAdmin'].forEach(id => {
+    document.getElementById(id).classList.add('hidden');
+  });
+
+  const tabs = document.getElementById('roleTabs');
+  tabs.innerHTML = '';
+
+  if (currentUser.role === 'student') {
+    tabs.innerHTML = `
+      <button class="tab-btn active" onclick="switchTab('secStudentNew', this)">+ تقديم طلب جديد</button>
+      <button class="tab-btn" onclick="switchTab('secStudentList', this)">طلباتي وتذاكري</button>
+      <button class="tab-btn" onclick="switchTab('secStudentFaq', this)">الأسئلة الشائعة (FAQ)</button>
+    `;
+    document.getElementById('secStudentNew').classList.remove('hidden');
+    await loadRequests();
+  } else if (currentUser.role === 'staff') {
+    document.getElementById('staffQueueTitle').textContent = `طلبات مكتب: ${currentUser.office} (UC-03)`;
+    document.getElementById('secStaffQueue').classList.remove('hidden');
+    await loadRequests();
+  } else if (currentUser.role === 'supervisor') {
+    document.getElementById('secSupervisor').classList.remove('hidden');
+    await loadSupervisorData();
+  } else if (currentUser.role === 'admin') {
+    document.getElementById('secAdmin').classList.remove('hidden');
+    await loadAdminData();
+  }
+  await refreshNotificationsCount();
+}
+
+function switchTab(sectionId, btn) {
+  ['secStudentNew','secStudentList','secStudentFaq'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  document.getElementById(sectionId).classList.remove('hidden');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// Submit Request (UC-01 with real File)
+document.getElementById('newRequestForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append('student_id', currentUser.id);
+  fd.append('type', document.getElementById('reqType').value);
+  fd.append('description', document.getElementById('reqDesc').value);
+  const fileInput = document.getElementById('reqFile');
+  if (fileInput.files.length > 0) {
+    fd.append('attachment', fileInput.files[0]);
+  }
+
+  const res = await fetch('/api/requests', { method: 'POST', body: fd });
+  const data = await res.json();
+  if (!res.ok) {
+    alert(data.detail || 'Error creating request');
+    return;
+  }
+  alert(`تم إنشاء التذكرة بنجاح!
+رقم التذكرة: ${data.request.ticket_id}
+المكتب المختص: ${data.request.office}`);
+  document.getElementById('newRequestForm').reset();
+  await loadRequests();
+  await refreshNotificationsCount();
+  switchTab('secStudentList', document.querySelectorAll('.tab-btn')[1]);
+});
+
+async function loadRequests() {
+  const params = new URLSearchParams({
+    role: currentUser.role,
+    user_id: currentUser.id,
+    office: currentUser.office || ''
+  });
+  const res = await fetch(`/api/requests?${params.toString()}`);
+  const data = await res.json();
+  allRequests = data.requests;
+
+  if (currentUser.role === 'student') {
+    const tbody = document.getElementById('studentTicketsBody');
+    tbody.innerHTML = allRequests.map(r => `
+      <tr>
+        <td><strong>${r.ticket_id}</strong></td>
+        <td>${r.type}</td>
+        <td>${r.office}</td>
+        <td>${statusBadge(r.status)}</td>
+        <td>${r.deadline.replace('T', ' ')}</td>
+        <td>${r.attachment_name ? `<a href="/api/requests/${r.ticket_id}/attachment" target="_blank">📎 ${r.attachment_name}</a>` : '—'}</td>
+        <td><button class="btn btn-primary btn-sm" onclick="openTicketModal('${r.ticket_id}')">التفاصيل / التقييم</button></td>
+      </tr>
+    `).join('') || '<tr><td colspan="7">لا توجد طلبات مسجلة حالياً.</td></tr>';
+  } else if (currentUser.role === 'staff') {
+    const tbody = document.getElementById('staffTicketsBody');
+    tbody.innerHTML = allRequests.map(r => `
+      <tr>
+        <td><strong>${r.ticket_id}</strong></td>
+        <td>${r.student_name}<br><small style="color:var(--muted)">${r.student_id}</small></td>
+        <td>${r.type}</td>
+        <td>${statusBadge(r.status)}</td>
+        <td>${r.deadline.replace('T', ' ')} ${r.is_overdue ? '<span style="color:red;font-weight:bold;">(متأخر)</span>' : ''}</td>
+        <td>${r.attachment_name ? `<a href="/api/requests/${r.ticket_id}/attachment" target="_blank">📎 ${r.attachment_name}</a>` : '—'}</td>
+        <td>
+          <button class="btn btn-primary btn-sm" onclick="openTicketModal('${r.ticket_id}')">معالجة الطلب</button>
+          ${r.status !== 'Closed' ? `<button class="btn btn-outline btn-sm" onclick="simulateOverdue('${r.ticket_id}')" title="محاكاة تجاوز المهلة">⏱️</button>` : ''}
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="7">لا توجد طلبات محولة لهذا المكتب حالياً.</td></tr>';
+  }
+}
+
+function openTicketModal(ticketId) {
+  const r = allRequests.find(x => x.ticket_id === ticketId);
+  if (!r) return;
+  document.getElementById('modalTicketTitle').textContent = `${r.ticket_id} — ${r.type} (${r.office})`;
+
+  let actionSection = '';
+  if (currentUser.role === 'staff' && r.status !== 'Closed') {
+    actionSection = `
+      <div class="card" style="background:#f8fafc; margin-top:16px;">
+        <h4 style="margin-bottom:10px; color:var(--navy);">إجراء الموظف (UC-03: Process Request)</h4>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>تحديث الحالة</label>
+            <select id="updStatus" class="form-control">
+              <option value="In Progress" ${r.status==='In Progress'?'selected':''}>In Progress (قيد التنفيذ)</option>
+              <option value="Waiting for Student" ${r.status==='Waiting for Student'?'selected':''}>Waiting for Student (بانتظار الطالب)</option>
+              <option value="Closed">Closed (إغلاق الطلب وحله)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>تحويل لمكتب آخر (اختياري)</label>
+            <select id="updTransfer" class="form-control">
+              <option value="">— الإبقاء في ${r.office} —</option>
+              <option value="Registrar">Registrar</option>
+              <option value="Finance">Finance</option>
+              <option value="Exams">Exams</option>
+              <option value="IT">IT</option>
+              <option value="Student Affairs">Student Affairs</option>
+              <option value="Academic Advising">Academic Advising</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>الرد أو الملاحظة للطالب</label>
+          <textarea id="updNote" class="form-control" rows="2" placeholder="اكتب ردك هنا..."></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="submitStaffUpdate('${r.ticket_id}')">حفظ التحديث وإشعار الطالب</button>
+      </div>
+    `;
+  } else if (currentUser.role === 'student' && r.status === 'Closed' && !r.feedback) {
+    actionSection = `
+      <div class="card" style="background:#f0fdf4; margin-top:16px; border-color:#bbf7d0;">
+        <h4 style="margin-bottom:10px; color:#15803d;">تقييم الخدمة (UC-05: Rate Service)</h4>
+        <div class="form-group">
+          <label>التقييم (من 1 إلى 5 نجوم)</label>
+          <select id="rateScore" class="form-control">
+            <option value="5">★★★★★ (5 - ممتاز)</option>
+            <option value="4">★★★★☆ (4 - جيد جداً)</option>
+            <option value="3">★★★☆☆ (3 - جيد)</option>
+            <option value="2">★★☆☆☆ (2 - مقبول)</option>
+            <option value="1">★☆☆☆☆ (1 - ضعيف)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>تعليقك على الخدمة (اختياري)</label>
+          <input type="text" id="rateComment" class="form-control" placeholder="رأيك يساعدنا في تحسين الخدمة..." />
+        </div>
+        <button class="btn btn-primary" onclick="submitRating('${r.ticket_id}')">إرسال التقييم</button>
+      </div>
+    `;
+  } else if (currentUser.role === 'supervisor' && r.status === 'Escalated') {
+    actionSection = `
+      <div class="card" style="background:#fef2f2; margin-top:16px; border-color:#fecaca;">
+        <h4 style="margin-bottom:10px; color:var(--danger);">قرار المشرف للتذكرة المتأخرة (UC-04)</h4>
+        <div class="form-group">
+          <label>إعادة توجيه لمكتب آخر (اختياري)</label>
+          <select id="supReassign" class="form-control">
+            <option value="">— الإبقاء في ${r.office} مع تمديد 24 ساعة —</option>
+            <option value="Registrar">Registrar</option>
+            <option value="Finance">Finance</option>
+            <option value="Exams">Exams</option>
+            <option value="IT">IT</option>
+            <option value="Student Affairs">Student Affairs</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>قرار المتابعة</label>
+          <input type="text" id="supDecisionText" class="form-control" placeholder="مثال: متابعة عاجلة من رئيس القسم خلال 24 ساعة" required />
+        </div>
+        <button class="btn btn-crimson" onclick="submitSupDecision('${r.ticket_id}')">اعتماد القرار</button>
+      </div>
+    `;
+  }
+
+  document.getElementById('modalTicketBody').innerHTML = `
+    <p><strong>الطالب:</strong> ${r.student_name} (${r.student_id})</p>
+    <p style="margin:6px 0;"><strong>الحالة الحالية:</strong> ${statusBadge(r.status)} | <strong>الموعد النهائي:</strong> ${r.deadline.replace('T',' ')}</p>
+    <p style="margin:6px 0;"><strong>الوصف:</strong> ${r.description}</p>
+    ${r.attachment_name ? `<p style="margin:8px 0;"><strong>المرفق:</strong> <a href="/api/requests/${r.ticket_id}/attachment" target="_blank" class="btn btn-outline btn-sm">📎 تحميل / معاينة ${r.attachment_name}</a></p>` : ''}
+    ${r.feedback ? `<div class="card" style="background:#fefce8; margin-top:10px;"><strong>تقييم الطالب (D3):</strong> ${'★'.repeat(r.feedback.rating)} (${r.feedback.rating}/5) — "${r.feedback.comment || ''}"</div>` : ''}
+    <h4 style="margin-top:16px; color:var(--navy);">السجل الزمني للتذكرة (Audit History)</h4>
+    <div class="timeline">
+      ${r.history.map(h => `
+        <div class="timeline-item">
+          <div class="timeline-meta">${h.timestamp.replace('T',' ')} — ${h.actor}</div>
+          <div class="timeline-title">${h.action}</div>
+          <div class="timeline-note">${h.note || ''}</div>
+        </div>
+      `).join('')}
+    </div>
+    ${actionSection}
+  `;
+  document.getElementById('ticketModal').classList.remove('hidden');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+
+async function submitStaffUpdate(ticketId) {
+  const payload = {
+    actor_id: currentUser.id,
+    status: document.getElementById('updStatus').value,
+    note: document.getElementById('updNote').value,
+    transfer_office: document.getElementById('updTransfer').value || null
+  };
+  await fetch(`/api/requests/${ticketId}/process`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  closeModal('ticketModal');
+  await loadRequests();
+  await refreshNotificationsCount();
+}
+
+async function submitRating(ticketId) {
+  const payload = {
+    student_id: currentUser.id,
+    rating: parseInt(document.getElementById('rateScore').value, 10),
+    comment: document.getElementById('rateComment').value
+  };
+  await fetch(`/api/requests/${ticketId}/rate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  closeModal('ticketModal');
+  await loadRequests();
+}
+
+async function simulateOverdue(ticketId) {
+  await fetch(`/api/requests/${ticketId}/simulate-overdue`, { method: 'POST' });
+  alert(`تمت محاكاة تجاوز الموعد النهائي للتذكرة ${ticketId} وتصعيدها تلقائياً للمشرف!`);
+  await loadRequests();
+  await refreshNotificationsCount();
+}
+
+// Supervisor Functions
+async function loadSupervisorData() {
+  const [reqRes, repRes] = await Promise.all([
+    fetch('/api/requests?role=supervisor&user_id=' + currentUser.id),
+    fetch('/api/reports')
+  ]);
+  allRequests = (await reqRes.json()).requests;
+  const rep = await repRes.json();
+
+  document.getElementById('supKpiGrid').innerHTML = `
+    <div class="kpi-box"><div class="kpi-label">إجمالي الطلبات</div><div class="kpi-val">${rep.kpis.total}</div></div>
+    <div class="kpi-box warning"><div class="kpi-label">قيد التنفيذ / مفتوحة</div><div class="kpi-val">${rep.kpis.open + rep.kpis.in_progress}</div></div>
+    <div class="kpi-box crimson"><div class="kpi-label">طلبات متأخرة (Escalated)</div><div class="kpi-val">${rep.kpis.escalated}</div></div>
+    <div class="kpi-box success"><div class="kpi-label">متوسط رضا الطلاب (D3)</div><div class="kpi-val">${rep.kpis.avg_rating} / 5 ★</div></div>
+  `;
+
+  document.getElementById('supTicketsBody').innerHTML = allRequests.map(r => `
+    <tr>
+      <td><strong>${r.ticket_id}</strong></td>
+      <td>${r.student_name}</td>
+      <td>${r.office}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td>${r.deadline.replace('T',' ')}</td>
+      <td>
+        <button class="btn btn-primary btn-sm" onclick="openTicketModal('${r.ticket_id}')">عرض / قرار</button>
+        ${r.status !== 'Closed' && r.status !== 'Escalated' ? `<button class="btn btn-outline btn-sm" onclick="simulateOverdue('${r.ticket_id}').then(loadSupervisorData)">محاكاة تأخر</button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+
+  document.getElementById('supOfficeReportBody').innerHTML = rep.by_office.map(o => `
+    <tr><td><strong>${o.office}</strong></td><td>${o.total}</td><td>${o.closed}</td><td>${o.escalated}</td></tr>
+  `).join('');
+}
+
+async function runEscalationCheck() {
+  const res = await fetch('/api/escalations/run', { method: 'POST' });
+  const data = await res.json();
+  alert(`تم فحص المهل: عدد التذاكر التي تم تصعيدها الآن = ${data.escalated_count}`);
+  await loadSupervisorData();
+  await refreshNotificationsCount();
+}
+
+async function submitSupDecision(ticketId) {
+  const decision = document.getElementById('supDecisionText').value;
+  if (!decision.trim()) return alert('يرجى كتابة قرار المشرف');
+  await fetch(`/api/requests/${ticketId}/supervisor-decision`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      supervisor_id: currentUser.id,
+      decision,
+      reassign_office: document.getElementById('supReassign').value || null
+    })
+  });
+  closeModal('ticketModal');
+  await loadSupervisorData();
+}
+
+// Admin Functions
+async function loadAdminData() {
+  const res = await fetch('/api/admin/overview');
+  const data = await res.json();
+
+  document.getElementById('adminUsersBody').innerHTML = data.users.map(u => `
+    <tr>
+      <td><strong>${u.id}</strong></td>
+      <td>${u.name}</td>
+      <td>${u.email}</td>
+      <td>${u.role}</td>
+      <td>${u.office || '—'}</td>
+      <td>${u.active ? '<span class="badge badge-Closed">Active</span>' : '<span class="badge badge-Escalated">Disabled</span>'}</td>
+      <td>${u.id !== currentUser.id ? `<button class="btn btn-outline btn-sm" onclick="toggleUser('${u.id}')">${u.active ? 'تعطيل' : 'تفعيل'}</button>` : '—'}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('adminSlaBody').innerHTML = data.slas.map(s => `
+    <tr>
+      <td><strong>${s.office}</strong></td>
+      <td><input type="number" id="sla_${s.office}" value="${s.sla_hours}" class="form-control" style="width:90px;" /></td>
+      <td><button class="btn btn-primary btn-sm" onclick="saveSla('${s.office}')">حفظ</button></td>
+    </tr>
+  `).join('');
+
+  document.getElementById('adminAuditBody').innerHTML = data.audit_logs.map(a => `
+    <tr>
+      <td><small>${a.timestamp.replace('T',' ')}</small></td>
+      <td>${a.actor_name}</td>
+      <td><strong>${a.action}</strong></td>
+      <td><small>${a.details}</small></td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('adminCreateUserForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    admin_id: currentUser.id,
+    id: document.getElementById('newUsrId').value,
+    name: document.getElementById('newUsrName').value,
+    email: document.getElementById('newUsrEmail').value,
+    password: document.getElementById('newUsrPass').value,
+    role: document.getElementById('newUsrRole').value,
+    office: document.getElementById('newUsrOffice').value || null
+  };
+  const res = await fetch('/api/admin/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    return alert(err.detail);
+  }
+  document.getElementById('adminCreateUserForm').reset();
+  await loadAdminData();
+});
+
+async function toggleUser(targetId) {
+  await fetch(`/api/admin/users/${targetId}/toggle`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ admin_id: currentUser.id })
+  });
+  await loadAdminData();
+}
+
+async function saveSla(office) {
+  const hrs = parseInt(document.getElementById(`sla_${office}`).value, 10);
+  await fetch(`/api/admin/sla/${encodeURIComponent(office)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ admin_id: currentUser.id, sla_hours: hrs })
+  });
+  alert(`تم تحديث مهلة ${office} إلى ${hrs} ساعة`);
+  await loadAdminData();
+}
+
+// Notifications
+async function refreshNotificationsCount() {
+  const res = await fetch('/api/notifications');
+  const data = await res.json();
+  document.getElementById('notifBadge').textContent = data.notifications.length;
+}
+
+async function openNotificationsModal() {
+  const res = await fetch('/api/notifications');
+  const data = await res.json();
+  document.getElementById('notifListBody').innerHTML = data.notifications.map(n => `
+    <div class="card" style="margin-bottom:10px; padding:12px;">
+      <div style="font-size:11px; color:var(--muted);">${n.timestamp.replace('T',' ')} | ${n.channel} → ${n.recipient}</div>
+      <strong style="color:var(--navy);">${n.subject}</strong>
+      <p style="font-size:13px; margin-top:4px;">${n.message}</p>
+    </div>
+  `).join('') || '<p>لا توجد إشعارات مسجلة.</p>';
+  document.getElementById('notifModal').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
